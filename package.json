@@ -1,0 +1,1 @@
+{"name":"sudu-production-dashboard","private":true,"workspaces":["backend","frontend"],"engines":{"node":">=22.13.0"},"scripts":{"dev":"concurrently -k \"npm run dev -w backend\" \"npm run dev -w frontend\"","test":"npm test -w backend","build":"npm run build -w frontend","start":"npm start -w backend","seed":"npm run seed -w backend"},"devDependencies":{"concurrently":"^9.1.2"}}

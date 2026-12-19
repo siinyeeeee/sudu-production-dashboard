@@ -1,0 +1,10 @@
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openRepository } from './repository.js';
+import { createApp } from './app.js';
+const path=process.env.DB_PATH || fileURLToPath(new URL('../data/orders.sqlite',import.meta.url));
+if(path!==':memory:') mkdirSync(dirname(resolve(path)),{recursive:true});
+const repo=openRepository(path);
+const server=createApp(repo,fileURLToPath(new URL('../../frontend/dist',import.meta.url))).listen(Number(process.env.PORT||3000),()=>console.log('API listening on port '+(process.env.PORT||3000)));
+for(const signal of ['SIGINT','SIGTERM']) process.on(signal,()=>server.close(()=>{repo.close();process.exit(0);}));

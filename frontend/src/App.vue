@@ -1,0 +1,14 @@
+<script setup>
+import { onMounted,ref,computed } from 'vue';
+import { useOrders } from './stores/orders.js';
+import OrderForm from './components/OrderForm.vue';
+import OrderTable from './components/OrderTable.vue';
+const store=useOrders(),busyId=ref(''),notice=ref(''),actionError=ref(''),search=ref('');
+const pages=computed(()=>Math.max(1,Math.ceil(store.total/store.limit)));
+onMounted(()=>store.load());
+function filter(){store.search=search.value;store.page=1;store.load();}
+function created(){search.value='';notice.value='Order created successfully.';}
+function page(n){store.page=n;store.load();}
+async function advance(order){busyId.value=order.id;actionError.value='';notice.value='';try{await store.advance(order);notice.value='Order status updated.';}catch(e){actionError.value=e.message;}finally{busyId.value='';}}
+</script>
+<template><header><div class="brand"><span class="mark" aria-hidden="true">S</span><div><strong>SuDu AI</strong><small>Manufacturing ERP · prototype</small></div></div><span class="header-label">Production management</span></header><main><div class="intro"><p class="eyebrow">OPERATIONS / PRODUCTION</p><h1>Production orders</h1><p>Monitor manufacturing work, create orders and track progress.</p></div><section class="stats" aria-label="Order statistics"><article v-for="(label,i) in ['Total orders','Pending','In Progress','Completed']" :key="label" class="stat"><span>{{label}}</span><strong>{{store.stats[i===0?'total':label]}}</strong></article></section><OrderForm @created="created"/><p v-if="notice" role="status" class="notice">{{notice}}</p><p v-if="actionError" role="alert" class="error">{{actionError}}</p><section class="panel orders" aria-labelledby="orders-title"><div class="toolbar"><div><h2 id="orders-title">Order register</h2><p class="muted">Sorted by due date · priority is a rule-based estimate</p></div><form class="filters" @submit.prevent="filter"><label>Search<input v-model="search" placeholder="Product or order ID"></label><button type="submit">Search</button><label>Status<select v-model="store.status" @change="filter"><option value="">All statuses</option><option>Pending</option><option>In Progress</option><option>Completed</option></select></label></form></div><p v-if="store.error" role="alert" class="error">{{store.error}} <button @click="store.load()">Retry</button></p><p v-if="store.loading" role="status">Loading orders…</p><OrderTable :orders="store.items" :busy-id="busyId" @advance="advance"/><div class="pagination"><span>{{store.total}} matching orders · Page {{store.page}} of {{pages}}</span><div><button :disabled="store.page<=1||store.loading" @click="page(store.page-1)">Previous</button> <button :disabled="store.page>=pages||store.loading" @click="page(store.page+1)">Next</button></div></div></section></main><footer>Production Order Dashboard · Technical assessment prototype</footer></template>

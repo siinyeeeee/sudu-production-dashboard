@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateOrder,validateTransition,priority,listOptions } from '../src/domain.js';
+const valid={productName:' Bracket ',quantity:12,dueDate:'2028-02-29'};
+test('valid order normalized',()=>assert.deepEqual(validateOrder(valid),{...valid,productName:'Bracket'}));
+test('invalid quantities rejected',()=>{for(const quantity of [0,-1,1.2,'2',NaN])assert.throws(()=>validateOrder({...valid,quantity}),{status:400});});
+test('invalid calendar dates rejected',()=>{for(const dueDate of ['2027-02-29','2026-04-31','bad','2026-01-01T00:00:00Z'])assert.throws(()=>validateOrder({...valid,dueDate}),{status:400});});
+test('status workflow and idempotency',()=>{validateTransition('Pending','In Progress');validateTransition('Completed','Completed');assert.throws(()=>validateTransition('Pending','Completed'),{status:409});assert.throws(()=>validateTransition('Pending','Other'),{status:400});});
+test('priority bounded and completed excluded',()=>{assert.equal(priority({quantity:1000,dueDate:'2026-01-01',status:'Pending'},'2026-01-01'),100);assert.equal(priority({quantity:1000,dueDate:'2026-01-01',status:'Completed'},'2026-01-01'),0);});
+test('pagination bounded',()=>assert.throws(()=>listOptions({limit:'101'}),{status:400}));
